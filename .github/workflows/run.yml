@@ -1,0 +1,68 @@
+name: Run C++ Coursework Programs (Variant 18)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile C++ files
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra 2_scores.cpp -o scores
+          g++ -std=c++17 -O2 -Wall -Wextra 3_employees.cpp -o employees
+
+      - name: Prepare dialog runner
+        run: |
+          cat << 'EOF' > /tmp/run_dialog.py
+          import os, pty, select, sys, time
+
+          prog, input_file = sys.argv[1], sys.argv[2]
+          with open(input_file, "r", encoding="utf-8") as f:
+              lines = [line.rstrip("\r\n") for line in f]
+
+          master, slave = pty.openpty()
+          pid = os.fork()
+
+          if pid == 0:
+              os.close(master)
+              os.setsid()
+              os.dup2(slave, 0)
+              os.dup2(slave, 1)
+              os.dup2(slave, 2)
+              os.execv(prog, [prog])
+          else:
+              os.close(slave)
+              idx = 0
+              while True:
+                  r, _, _ = select.select([master], [], [], 0.15)
+                  if r:
+                      try:
+                          data = os.read(master, 1024)
+                          if not data:
+                              break
+                          sys.stdout.buffer.write(data)
+                          sys.stdout.buffer.flush()
+                      except OSError:
+                          break
+                  else:
+                      if idx < len(lines):
+                          os.write(master, (lines[idx] + "\n").encode("utf-8"))
+                          idx += 1
+                          time.sleep(0.05)
+                      else:
+                          if os.waitpid(pid, os.WNOHANG)[0] != 0:
+                              break
+              os.close(master)
+          EOF
+
+      - name: Run Part 2 (Global Functions & Vector)
+        run: python3 /tmp/run_dialog.py ./scores 2_scores.txt
+
+      - name: Run Part 3 (Employee Struct)
+        run: python3 /tmp/run_dialog.py ./employees 3_employees.txt
