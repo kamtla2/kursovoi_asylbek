@@ -1,0 +1,15 @@
+Aliyev Arman
+Manager
+450000
+Smagulova Dinara
+Analitic
+620000.5
+Nurlanov Timur
+Engineer
+380000
+Ospanova Aigul
+Chief accountant
+950000
+Kaliyev Daniyar
+Specialist
+280000
